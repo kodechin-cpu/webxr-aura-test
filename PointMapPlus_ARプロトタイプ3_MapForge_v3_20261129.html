@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PointMap+ AR疑似体験プロトタイプ3｜Map Forge</title>
+<style>
+:root{--ink:#1d2733;--sub:#5b6b7c;--line:#d8e0e8;--accent:#6c4fd8;--accent2:#0e9f8a;--bg:#eef1f6;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 18px 6px}
+h1{font-size:19px;margin:0 0 4px}
+.badge{display:inline-block;background:#4285f4;color:#fff;font-size:11px;border-radius:999px;padding:2px 9px;margin-right:6px;vertical-align:2px}
+.lead{color:var(--sub);font-size:13px;margin:0;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:8px 14px 30px}
+.cols{display:grid;grid-template-columns:300px 1fr 300px;gap:14px}
+@media(max-width:960px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card h3{font-size:13px;margin:12px 0 6px}
+.mut{color:var(--sub);font-size:12px;line-height:1.6}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.gem{background:#4285f4;border-color:#4285f4;color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+.mat{display:flex;gap:9px;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;cursor:pointer;align-items:center}
+.mat.sel{border-color:var(--accent);background:#f6f2ff}
+.thumb{width:52px;height:40px;border-radius:6px;flex:none}
+.mat .t{font-size:12.5px;font-weight:700}
+.mat .s{font-size:11px;color:var(--sub)}
+.check{margin-left:auto;font-size:15px;color:var(--accent);font-weight:700}
+.bar{height:8px;background:#e6ebf0;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4285f4,#9b72cf);transition:width .3s}
+.pin-draft{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.pin-draft h3{margin:0 0 4px;font-size:14px}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;background:#eef;color:#334;margin-right:4px}
+.tag.ok{background:#e2f5f0;color:#0b6e5d}
+.tag.chk{background:#fdf0d5;color:#8a6100}
+.tag.ai{background:#f3e8ff;color:#5b21b6}
+textarea{width:100%;font:inherit;font-size:13px;line-height:1.7;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:64px}
+input[type=text],select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.minimap{background:#e9e4d2;border-radius:10px;height:190px;position:relative;overflow:hidden}
+.minimap .mp{position:absolute;width:22px;height:22px;margin:-19px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent);border:2px solid #fff;display:flex;align-items:center;justify-content:center}
+.minimap .mp span{transform:rotate(45deg);color:#fff;font-size:10px;font-weight:700}
+.hidden{display:none}
+.setrow{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:12.5px;flex-wrap:wrap}
+.setrow>span:first-child{min-width:118px;color:var(--sub)}
+.setrow select,.setrow input[type=text]{width:auto;flex:1;min-width:140px}
+.warnbox{background:#fdf0f0;border:1px solid #e5b4b4;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0;line-height:1.6}
+pre.data{background:#0d1420;color:#cfe3ea;border-radius:8px;padding:10px;font-size:11px;overflow:auto;max-height:220px;white-space:pre-wrap}
+.state{font-size:12.5px;color:var(--accent);font-weight:700}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
+details.memo{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+details.memo summary{cursor:pointer;font-weight:700;font-size:13px}
+details.memo li{font-size:12.5px;line-height:1.7;color:#33424f}
+</style>
+</head>
+<body>
+<header>
+<h1><span class="badge">プロトタイプ3</span>Map Forge ― 素材からマップの下書きを作る</h1>
+<p class="lead">作る側の疑似体験です。クリエイターが写真・動画・メモを入れるだけで、Geminiが「場所の照合（Google Places）」と「ピンの下書き」を作り、本人が直して公開します。律速は「マップが増えない」こと。その入口の手間を消すための道具です（モックデータのみ・AI生成は疑似動作）。</p>
+</header>
+<div class="wrap">
+<div class="cols">
+<div class="card">
+<h2>1. 素材トレイ</h2>
+<p class="mut">クリックで素材を選んでください。スマホで撮った写真・動画と、音声メモや走り書きが、そのまま材料になります。</p>
+<div id="materials"></div>
+<button id="select-all" style="width:100%">サンプル素材を全部入れる</button>
+<h3>データの3層構造</h3>
+<ul style="margin:6px 0;padding-left:18px;font-size:12.5px;line-height:1.7">
+<li>第1層：Googleの場所の情報（公式情報）</li>
+<li>第2層：クリエイター層（ピンの文章・写真・価格）</li>
+<li>第3層：Gemini体験層（下書き生成・要約・場所理解）</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>2. Geminiの下書き</h2>
+<button class="gem" id="gen-btn" style="width:100%">✦ Geminiで下書きを作る</button>
+<div class="bar"><i id="gen-bar"></i></div>
+<div class="mut" id="gen-state">素材を選んでから押してください。</div>
+<div id="drafts" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+<h2>3. 公開する</h2>
+<h3>マップのミニマップ</h3>
+<div class="minimap" id="minimap"><div class="mut" style="padding:8px">下書きができると、ピンがここに並びます。</div></div>
+<h3>マップ名</h3>
+<input type="text" id="map-name" value="アキラの京都・路地カフェMAP">
+<h3>価格</h3>
+<select id="map-price"><option>¥300</option><option selected>¥500</option><option>¥800</option><option>¥1,200</option></select>
+<div class="kv" style="margin-top:8px"><span>公開するピン</span><b id="pub-count">0 件</b></div>
+<div class="kv"><span>場所の確認</span><b id="pub-verify">―</b></div>
+<div class="kv"><span>AI文のまま未確定</span><b id="pub-ai">―</b></div>
+<button class="primary" id="publish-btn" style="width:100%;margin-top:10px" disabled>この内容で公開する</button>
+<div id="published" class="hidden" style="margin-top:10px">
+<p class="state">✓ 公開しました</p>
+<h3>下見ルームへ渡すデータ</h3><pre class="data" id="pub-data"></pre>
+<p class="mut">公開したマップは、下見ルーム（プロトタイプ1）で買われ、現地アンロック（プロトタイプ2）で巡られます。場所の事実情報は表示のたびに取得し、保存するのは場所の識別子と本人のコンテンツだけです。</p>
+</div>
+<h3>線引き（重要）</h3>
+<ul style="margin:6px 0;padding-left:18px;font-size:12.5px;line-height:1.7">
+<li>AIの下書きは「下書き」。本文は本人の言葉で確定する</li>
+<li>AI生成の文章と本人の文章は、画面上で区別して表示する</li>
+<li>場所の照合に失敗したピンは、公開前に本人が確認する</li>
+</ul>
+</div>
+</div>
+
+<details class="memo"><summary>仕様メモ（開発側・Google側への説明用）</summary>
+<ul>
+<li>既存サービスとの接続（前提）：これは2026-11-10のGemini組み込み方針（素材→Place ID付きマップ下書き生成という「1エンジン」）の具体化で、既存のマップ作成の流れの入口を置き換えるもの。出力は既存のピン・マップと同じデータ構造にする。</li>
+<li>未確認の前提：既存のピンに Place ID が保存されているかは未確認。保存されていなければ、Forgeで作る新規マップから Place ID を付け、既存マップは場所検索の照合で後付けする。</li>
+<li>狙い：供給側の律速は「作る手間」。素材→下書き→直す→公開、までを一画面にし、マッパー募集の訴求にも使う。</li>
+<li>Geminiの役割は下書き・要約・場所理解まで。本人の体験と言葉が商品価値なので、本文の自動生成で置き換えない。</li>
+<li>Place ID照合は Google Places で行い、保存するのは Place ID と本人のコンテンツのみ。営業時間などの事実情報は表示時に取得する（規約対応）。</li>
+<li>「歩くだけマップ」（歩きながら音声でピンを残す）と組み合わせると、撮影→下書きまでが現地で完結する。第2弾の候補。</li>
+<li>計測：下書き生成→編集率（どれだけ直したか）→公開率→販売数。編集率が高すぎる下書きは品質シグナルとして Gemini 側と共有する。</li>
+<li>v2改訂（2026-11-29、4者チェック反映）：音声メモ（築地）を使う下書きを追加し、素材が余らないようにした。「要確認」のピンは、本人が候補から場所を選んで確定するまで公開できない。AI下書きの欄は色で区別し、書き換えると表示が「本人が編集」に変わる。</li>
+<li>v3改訂（2026-11-29、4者意見ラウンド反映）：利用者の画面から「Place ID」の文言を外した（開発側の識別子としては保持）。下見・現地に必要な入力をForge側に追加：無料／ロックの切り分け、ティーザー文、本人の声ガイドの収録、作り手が見た景色の写真と撮った方角。公開は「各ピンを本人の言葉で確定」するまでできないようにし、AI文のままの件数を公開パネルに表示する。AIの下書きに素材のない事実（築120年・週2回・創業60年など）が入った場合は警告を出し、本人が「質問として残す」か「消す」まで公開できない。編集率は文字の差分量で測る。公開時に、下見ルームへ渡すデータ（JSON）を表示する。</li>
+</ul>
+</details>
+</div>
+
+<script>
+var MATS=[
+{id:"m1",t:"写真：町家カフェの坪庭",s:"2026-11-28 10:12 / 位置情報あり",g:"linear-gradient(135deg,#f6d365,#fda085)"},
+{id:"m2",t:"写真：焙煎所の店内",s:"2026-11-28 11:03 / 位置情報あり",g:"linear-gradient(135deg,#a18cd1,#fbc2eb)"},
+{id:"m3",t:"動画：鴨川デルタの夕方（18秒）",s:"2026-11-28 16:40 / 位置情報あり",g:"linear-gradient(135deg,#84fab0,#8fd3f4)"},
+{id:"m4",t:"音声メモ：「築地は裏メニューが…」",s:"2026-11-28 19:22 / 文字起こし済み",g:"linear-gradient(135deg,#e0c3fc,#8ec5fc)"},
+{id:"m5",t:"走り書きメモ（テキスト）",s:"「さらさは午前中、ノバは焙煎日」",g:"linear-gradient(135deg,#fddb92,#d1fdff)"}
+];
+var DRAFTS=[
+{from:["m1","m5"],name:"町家カフェ さらさ",x:26,y:38,ok:true,ai:"築120年の町家カフェ。坪庭が見える席がおすすめで、午前中は静かです。",conf:"場所の確認：一致",warn:"「築120年」は素材のどこにも書かれていません。",wp:["築120年の町家カフェ。","町家カフェ。"],teaserDef:"坪庭が見える席がおすすめの、静かな町家カフェです。"},
+{from:["m2","m5"],name:"路地の焙煎所 コーヒーノバ",x:48,y:26,ok:true,ai:"路地の奥の自家焙煎店。焙煎日は週2回で、その日は行列ができます。",conf:"場所の確認：一致",warn:"「週2回」「行列」は素材のどこにも書かれていません（メモにあるのは「焙煎日」だけです）。",wp:["焙煎日は週2回で、その日は行列ができます。","焙煎日はあります。"],teaserDef:"路地の奥の自家焙煎店。焙煎の日の香りが目印です。"},
+{from:["m3"],name:"鴨川デルタの休憩ベンチ",x:70,y:58,ok:false,ai:"川沿いのベンチ。夕方の光がきれいな場所です。",conf:"場所の確認：候補が2件あります ― 本人の確認が必要",teaserDef:"夕方の光がきれいな、川沿いのベンチです。"},
+{from:["m4"],name:"昔ながらの喫茶 築地",x:40,y:66,ok:true,ai:"音声メモの文字起こしから：『築地は裏メニューがあって、常連はそっちを頼む』。店主との会話の記録が魅力の、創業60年の喫茶。",conf:"場所の確認：一致（音声メモの地名から特定）",warn:"「創業60年」は素材のどこにも書かれていません。",wp:["、創業60年の喫茶","の喫茶"],teaserDef:"常連が頼む裏メニューがある、昔ながらの喫茶です。"}
+];
+var selected={}, draftsMade=false;
+var matBox=document.getElementById('materials');
+MATS.forEach(function(m){
+var d=document.createElement('div');
+d.className='mat'; d.id='mat-'+m.id;
+d.innerHTML='<div class="thumb" style="background:'+m.g+'"></div><div><div class="t">'+m.t+'</div><div class="s">'+m.s+'</div></div><div class="check"></div>';
+d.addEventListener('click',function(){
+selected[m.id]=!selected[m.id];
+d.classList.toggle('sel',!!selected[m.id]);
+d.querySelector('.check').textContent=selected[m.id]?'✓':'';
+});
+matBox.appendChild(d);
+});
+document.getElementById('select-all').addEventListener('click',function(){
+MATS.forEach(function(m){selected[m.id]=true;var d=document.getElementById('mat-'+m.id);d.classList.add('sel');d.querySelector('.check').textContent='✓';});
+});
+var genRunning=false;
+document.getElementById('gen-btn').addEventListener('click',function(){
+if(genRunning)return;
+var n=Object.keys(selected).filter(function(k){return selected[k];}).length;
+if(n===0){document.getElementById('gen-state').textContent='素材が選ばれていません。左のトレイから素材を選んでください。';return;}
+genRunning=true; document.getElementById('gen-btn').disabled=true;
+var bar=document.getElementById('gen-bar'); bar.style.width='0%';
+document.getElementById('gen-state').textContent='Geminiが素材を読んでいます…（場所の照合→下書き生成）';
+var p=0;
+var iv=setInterval(function(){
+p+=25; bar.style.width=p+'%';
+if(p>=100){clearInterval(iv); makeDrafts();}
+},180);
+});
+function diffChars(a,b){
+var n=Math.min(a.length,b.length), c=Math.abs(a.length-b.length);
+for(var k=0;k<n;k++){ if(a[k]!==b[k]) c++; }
+return c;
+}
+function resetDraftState(){
+DRAFTS.forEach(function(d){
+if(typeof d.baseOk==='undefined') d.baseOk=d.ok;
+d.ok=d.baseOk; d.confirmed=false; d.warnResolved=false; d.voice=false; d.photo=false; d.freeSel=false;
+});
+}
+function makeDrafts(){
+genRunning=false; document.getElementById('gen-btn').disabled=false;
+resetDraftState();
+draftsMade=true;
+document.getElementById('gen-state').textContent='下書きができました。本文は「本人の言葉」で直し、各ピンを確定してから公開してください。素材にない情報には警告が出ます。';
+var box=document.getElementById('drafts'); box.innerHTML='';
+DRAFTS.forEach(function(d,i){
+var usable=d.from.some(function(f){return selected[f];});
+if(!usable)return;
+var div=document.createElement('div');
+div.className='pin-draft';
+div.innerHTML='<h3>'+(i+1)+'. '+d.name+'</h3>'+
+'<span class="tag '+(d.ok?'ok':'chk')+'" id="draft-tag-'+i+'">'+(d.ok?'✓ 場所の確認 済み':'⚠ 要確認（場所）')+'</span>'+
+'<span class="tag ai">AI下書き</span>'+
+'<p class="mut" id="draft-conf-'+i+'">'+d.conf+'</p>'+
+(d.ok?'':'<div id="draft-cand-'+i+'" style="margin:4px 0"><span style="font-size:12.5px">場所の候補：</span><button type="button" data-confirm="'+i+'">鴨川デルタ（北側のベンチ）</button> <button type="button" data-confirm="'+i+'">鴨川デルタ（南側のベンチ）</button></div>')+
+(d.warn?'<div class="warnbox" id="draft-warn-'+i+'">⚠ 素材にない情報が下書きに入っています：'+d.warn+'<br><button type="button" data-warnq="'+i+'">本人への質問として残す</button> <button type="button" data-warndel="'+i+'">その部分を消す</button></div>':'')+
+'<textarea id="draft-text-'+i+'" style="background:#fff8e6">'+d.ai+'</textarea>'+
+'<div class="setrow"><span>下見での見せ方</span><select id="draft-free-'+i+'"><option value="lock">ロック（購入で開く）</option><option value="free">無料で見せる</option></select></div>'+
+'<div class="setrow"><span>ティーザー文（ロック中）</span><input type="text" id="draft-teaser-'+i+'"></div>'+
+'<div class="setrow"><span>本人の声ガイド</span><button type="button" data-voice="'+i+'">声ガイドを録る（モック）</button><span class="mut" id="draft-voice-st-'+i+'">未収録 ― 現地限定の声はここで録ります</span></div>'+
+'<div class="setrow"><span>作り手が見た景色</span><button type="button" data-photo="'+i+'">写真を選ぶ（モック）</button><select id="draft-dir-'+i+'"><option value="">撮った方角：未設定</option><option>北</option><option>北東</option><option>東</option><option>南東</option><option>南</option><option>南西</option><option>西</option><option>北西</option></select><span class="mut" id="draft-photo-st-'+i+'">未選択</span></div>'+
+'<div class="setrow"><span>編集量</span><b id="draft-diff-'+i+'">0 文字</b><span class="mut">（AI下書きから直した量）</span></div>'+
+'<div class="setrow"><button type="button" class="primary" data-confirmtext="'+i+'" id="draft-confirm-'+i+'">この内容で確定する（本人の言葉）</button><span class="state" id="draft-confirmed-'+i+'"></span></div>'+
+'<label style="font-size:12.5px;display:block;margin-top:6px"><input type="checkbox" id="draft-use-'+i+'" checked> このピンを公開する</label>';
+box.appendChild(div);
+var tz=document.getElementById('draft-teaser-'+i); if(tz) tz.value=d.teaserDef||'';
+});
+renderMap();
+updatePub();
+box.querySelectorAll('input[type=checkbox]').forEach(function(c){c.addEventListener('change',function(){renderMap();updatePub();});});
+box.querySelectorAll('button[data-confirm]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-confirm'); DRAFTS[i].ok=true;
+var tg=document.getElementById('draft-tag-'+i); tg.className='tag ok'; tg.textContent='✓ 場所の確認 済み';
+document.getElementById('draft-conf-'+i).textContent='場所の確認：本人が候補「'+b.textContent+'」を選んで確定';
+var cd=document.getElementById('draft-cand-'+i); if(cd)cd.remove();
+updatePub();
+});});
+box.querySelectorAll('button[data-warnq]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-warnq'); DRAFTS[i].warnResolved=true;
+document.getElementById('draft-warn-'+i).innerHTML='本人への質問として残しました（公開データには入れません）。';
+updatePub();
+});});
+box.querySelectorAll('button[data-warndel]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-warndel'); var d=DRAFTS[i]; var t=document.getElementById('draft-text-'+i);
+if(d.wp){ t.value=t.value.split(d.wp[0]).join(d.wp[1]); }
+d.warnResolved=true;
+document.getElementById('draft-warn-'+i).innerHTML='素材にない部分を下書きから消しました。';
+t.dispatchEvent(new Event('input'));
+updatePub();
+});});
+box.querySelectorAll('button[data-voice]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-voice'); DRAFTS[i].voice=true;
+document.getElementById('draft-voice-st-'+i).textContent='✓ 録音済み（約40秒・モック）';
+});});
+box.querySelectorAll('button[data-photo]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-photo'); DRAFTS[i].photo=true;
+document.getElementById('draft-photo-st-'+i).textContent='✓ 選択済み（モック）';
+});});
+box.querySelectorAll('button[data-confirmtext]').forEach(function(b){b.addEventListener('click',function(){
+var i=+b.getAttribute('data-confirmtext'); var d=DRAFTS[i];
+d.confirmed=!d.confirmed;
+document.getElementById('draft-confirmed-'+i).textContent=d.confirmed?'✓ 本人の言葉で確定':'';
+b.textContent=d.confirmed?'確定を取り消す':'この内容で確定する（本人の言葉）';
+updatePub();
+});});
+box.querySelectorAll('textarea').forEach(function(t){t.addEventListener('input',function(){
+var card=t.closest('.pin-draft'); var tg=card.querySelector('.tag.ai'); if(tg&&tg.textContent==='AI下書き')tg.textContent='本人が編集';
+var m=/draft-text-(\d+)/.exec(t.id); if(m){ var d=DRAFTS[+m[1]]; document.getElementById('draft-diff-'+m[1]).textContent=diffChars(d.ai,t.value)+' 文字'; }
+});});
+}
+function chosenDrafts(){
+var out=[];
+DRAFTS.forEach(function(d,i){
+var c=document.getElementById('draft-use-'+i);
+if(c&&c.checked)out.push(d);
+});
+return out;
+}
+function chosenIdx(){
+var out=[];
+DRAFTS.forEach(function(d,i){
+var c=document.getElementById('draft-use-'+i);
+if(c&&c.checked)out.push(i);
+});
+return out;
+}
+function renderMap(){
+var mm=document.getElementById('minimap');
+mm.innerHTML='';
+chosenDrafts().forEach(function(d,i){
+var p=document.createElement('div');
+p.className='mp'; p.style.left=d.x+'%'; p.style.top=d.y+'%';
+p.innerHTML='<span>'+(i+1)+'</span>'; p.title=d.name;
+mm.appendChild(p);
+});
+if(chosenDrafts().length===0){mm.innerHTML='<div class="mut" style="padding:8px">公開するピンがありません。</div>';}
+}
+function updatePub(){
+var ch=chosenDrafts();
+document.getElementById('pub-count').textContent=ch.length+' 件';
+var okN=ch.filter(function(d){return d.ok;}).length;
+var pending=ch.filter(function(d){return !d.ok;}).length;
+var unconf=ch.filter(function(d){return !d.confirmed;}).length;
+var unwarn=ch.filter(function(d){return d.warn&&!d.warnResolved;}).length;
+document.getElementById('pub-verify').textContent=draftsMade?(okN+' / '+ch.length+' 件 確認済み'+(pending>0?' ・ 要確認'+pending+'件（確認するまで公開できません）':'')):'―';
+document.getElementById('pub-ai').textContent=draftsMade?(unconf+' 件'+(unwarn>0?' ／ 素材にない情報の警告 '+unwarn+' 件':'')):'―';
+document.getElementById('publish-btn').disabled=!(draftsMade&&ch.length>0&&pending===0&&unconf===0&&unwarn===0);
+}
+document.getElementById('publish-btn').addEventListener('click',function(){
+var idxs=chosenIdx();
+if(idxs.some(function(i){var d=DRAFTS[i];return !d.ok||!d.confirmed||(d.warn&&!d.warnResolved);}))return;
+var data={
+title:document.getElementById('map-name').value,
+price:document.getElementById('map-price').value,
+spots:idxs.map(function(i){var d=DRAFTS[i];return {
+name:d.name,
+free:document.getElementById('draft-free-'+i).value==='free',
+teaser:document.getElementById('draft-teaser-'+i).value,
+voice:d.voice?'あり（約40秒）':'なし',
+photoDir:document.getElementById('draft-dir-'+i).value||'未設定',
+text:document.getElementById('draft-text-'+i).value
+};})
+};
+document.getElementById('pub-data').textContent=JSON.stringify(data,null,2);
+document.getElementById('published').classList.remove('hidden');
+document.getElementById('publish-btn').disabled=true;
+document.getElementById('publish-btn').textContent='公開済み ― 「'+document.getElementById('map-name').value+'」（'+document.getElementById('map-price').value+'）';
+});
+</script>
+</body>
+</html>
