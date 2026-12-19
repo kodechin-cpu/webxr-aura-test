@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PointMap+ UIプロトタイプ（改修案 v2）</title>
+<style>
+:root{
+--purple:#7c3aed; --purple-dark:#6d28d9; --purple-light:#ede9fe; --purple-pale:#f5f3ff;
+--ink:#1f2430; --sub:#6b7280; --line:#e5e7eb; --bg:#eceef1; --card:#ffffff;
+--pink:#ec4899; --ok:#059669; --warn:#b45309; --warnbg:#fffbeb;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;}
+.proto-head{max-width:420px; margin:0 auto; padding:18px 16px 6px;}
+.proto-head h1{font-size:17px; font-weight:700;}
+.proto-head p{font-size:12px; color:var(--sub); margin-top:4px; line-height:1.6;}
+.tabs{max-width:420px; margin:10px auto 0; padding:0 8px; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 auto; border:1px solid var(--line); background:#fff; color:var(--sub); font-size:12px; font-weight:600; padding:8px 12px; border-radius:999px; cursor:pointer; white-space:nowrap;}
+.tab.active{background:var(--purple); border-color:var(--purple); color:#fff;}
+.phone{max-width:420px; margin:12px auto 40px; background:#fff; border-radius:22px; box-shadow:0 10px 34px rgba(20,16,50,.16); overflow:hidden; border:1px solid #d8dae0;}
+.screen{display:none;}
+.screen.active{display:block;}
+.spec-label{font-size:11px; color:var(--purple-dark); background:var(--purple-pale); border-bottom:1px solid var(--purple-light); padding:7px 16px; font-weight:700; letter-spacing:.02em;}
+.body{padding:18px 16px 26px;}
+.btn{display:block; width:100%; text-align:center; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:700; cursor:pointer;}
+.btn-primary{background:var(--purple); color:#fff;}
+.btn-pink{background:var(--pink); color:#fff;}
+.btn-ghost{background:#fff; color:var(--ink); border:1px solid var(--line);}
+.btn-sub{background:var(--purple-light); color:var(--purple-dark);}
+.btn-disabled{background:#d1d5db; color:#f9fafb; cursor:not-allowed;}
+.note{font-size:11px; color:var(--sub); line-height:1.7;}
+.card{border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--card);}
+h2.pagetitle{font-size:19px; font-weight:800; line-height:1.45;}
+.sec-title{font-size:14px; font-weight:800; margin:22px 0 10px;}
+.textlink{color:var(--purple-dark); font-weight:700; text-decoration:none;}
+/* A-1 */
+.lp-logo{font-size:15px; font-weight:800; color:var(--purple-dark);}
+.lp-hero{margin-top:10px;}
+.lp-hero .catch{font-size:24px; font-weight:800; line-height:1.4;}
+.lp-hero .desc{font-size:13.5px; color:#374151; line-height:1.75; margin-top:8px;}
+.map-card{display:flex; gap:12px; border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:10px; background:#fff;}
+.thumb{flex:0 0 74px; height:74px; border-radius:10px; position:relative; overflow:hidden;}
+.thumb.t1{background:linear-gradient(150deg,#bae6fd,#38bdf8);}
+.thumb.t2{background:linear-gradient(150deg,#fde68a,#f59e0b);}
+.thumb.t3{background:linear-gradient(150deg,#fecaca,#ef4444);}
+.thumb::after{content:""; position:absolute; left:50%; top:44%; width:16px; height:16px; margin:-8px 0 0 -8px; background:var(--purple); border:3px solid #fff; border-radius:50% 50% 50% 0; transform:rotate(-45deg); box-shadow:0 2px 5px rgba(0,0,0,.25);}
+.map-card .info{flex:1; min-width:0;}
+.map-card .t{font-size:13.5px; font-weight:700; line-height:1.5;}
+.map-card .m{font-size:11.5px; color:var(--sub); margin-top:4px;}
+.price{display:inline-block; font-size:12px; font-weight:800; color:var(--purple-dark); background:var(--purple-light); border-radius:6px; padding:2px 8px; margin-top:6px;}
+.price.free{color:var(--ok); background:#ecfdf5;}
+.free-list{list-style:none;}
+.free-list li{font-size:13px; padding:9px 0 9px 26px; position:relative; border-bottom:1px dashed var(--line); line-height:1.6;}
+.free-list li:last-child{border-bottom:none;}
+.free-list li::before{content:"✓"; position:absolute; left:2px; top:9px; color:var(--purple); font-weight:800;}
+.steps{display:flex; gap:8px;}
+.step{flex:1; background:var(--purple-pale); border-radius:12px; padding:12px 8px; text-align:center;}
+.step .n{display:inline-block; width:22px; height:22px; line-height:22px; border-radius:50%; background:var(--purple); color:#fff; font-size:12px; font-weight:800;}
+.step .s{font-size:12px; font-weight:700; margin-top:7px; line-height:1.5;}
+.link-row{margin-top:14px; text-align:center;}
+.link-row a{color:var(--purple-dark); font-size:13px; font-weight:700; text-decoration:none;}
+/* C-1 / forms */
+.kv{display:flex; justify-content:space-between; gap:14px; padding:11px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+.kv:last-child{border-bottom:none;}
+.kv .k{color:var(--sub); flex:0 0 108px;}
+.kv .v{font-weight:600; text-align:right; line-height:1.6;}
+.kv .v.big{font-size:17px; font-weight:800; color:var(--purple-dark);}
+.arrow-line{text-align:center; color:var(--purple); font-size:15px; padding:2px 0;}
+.planbox{border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px;}
+.planbox .from{color:var(--sub);}
+.planbox .to{font-weight:800; font-size:15px; margin-top:2px;}
+.warnbox{background:var(--warnbg); border:1px solid #fde68a; border-radius:12px; padding:12px 14px; font-size:12.5px; line-height:1.75; color:#78350f; margin-top:14px;}
+.stack{margin-top:14px; display:flex; flex-direction:column; gap:10px;}
+.footnote{margin-top:16px; padding-top:12px; border-top:1px dashed var(--line);}
+/* C-2 */
+.saved-card{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px;}
+.saved-card .brand{font-weight:800; background:#111827; color:#fff; border-radius:6px; padding:3px 8px; font-size:11px;}
+.tokusho{background:#f9fafb; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:14px;}
+.tokusho .h{font-size:12.5px; font-weight:800; margin-bottom:6px;}
+.tokusho ul{list-style:none; font-size:12.5px; line-height:1.8; color:#374151;}
+.tokusho a{color:var(--purple-dark); font-weight:700; text-decoration:none; font-size:12.5px;}
+.agree{display:flex; gap:9px; align-items:flex-start; margin-top:16px; font-size:13px; line-height:1.65;}
+.agree .box{flex:0 0 20px; width:20px; height:20px; border:2px solid #d1d5db; border-radius:5px; margin-top:1px; position:relative; background:#fff;}
+/* C-2b complete */
+.done-mark{width:64px; height:64px; border-radius:50%; background:#ecfdf5; border:2px solid var(--ok); color:var(--ok); font-size:30px; font-weight:800; display:flex; align-items:center; justify-content:center; margin:8px auto 0;}
+/* B sale */
+.sale-head .price-big{font-size:22px; font-weight:800; color:var(--ink); margin-top:8px;}
+.sale-head .price-big small{font-size:12px; color:var(--sub); font-weight:600;}
+.social-proof{display:flex; gap:14px; align-items:center; margin-top:8px; font-size:12.5px; color:#374151;}
+.author{display:flex; align-items:center; gap:12px;}
+.avatar{flex:0 0 44px; width:44px; height:44px; border-radius:50%; background:linear-gradient(140deg,#c4b5fd,#7c3aed); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px;}
+.author .nm{font-size:14px; font-weight:800;}
+.author .fl{font-size:11.5px; color:var(--sub); margin-top:2px;}
+.follow-btn{margin-left:auto; flex:0 0 auto; border:1.5px solid var(--purple); color:var(--purple-dark); background:#fff; font-size:12.5px; font-weight:800; border-radius:999px; padding:8px 14px; cursor:pointer;}
+.follow-note{font-size:12px; color:#4b5563; line-height:1.7; margin-top:10px;}
+.pinlist{margin-top:6px;}
+.pinrow{display:flex; gap:10px; padding:10px 0; border-bottom:1px dashed var(--line); font-size:13px;}
+.pinrow:last-child{border-bottom:none;}
+.pinrow .no{flex:0 0 22px; width:22px; height:22px; border-radius:50%; background:var(--purple); color:#fff; font-size:11px; font-weight:800; text-align:center; line-height:22px;}
+/* B-3 saved list */
+.saved-row{display:flex; gap:12px; border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:10px; background:#fff; align-items:flex-start;}
+.saved-row .info{flex:1; min-width:0;}
+.saved-row .t{font-size:13.5px; font-weight:700; line-height:1.5;}
+.saved-row .m{font-size:11.5px; color:var(--sub); margin-top:4px; line-height:1.6;}
+.saved-row .acts{display:flex; gap:12px; margin-top:8px; font-size:12px; font-weight:700;}
+.saved-row .acts .open{color:var(--purple-dark);}
+.saved-row .acts .remove{color:var(--sub);}
+.empty-note{border:1.5px dashed var(--line); border-radius:12px; padding:12px 14px; margin-top:18px; font-size:12px; color:var(--sub); line-height:1.7;}
+.empty-note .h{font-weight:800; color:#4b5563; font-size:12px; margin-bottom:4px;}
+/* C-5 dashboard */
+.period-tabs{display:flex; background:#f3f4f6; border-radius:10px; padding:3px; gap:3px;}
+.period-tabs span{flex:1; text-align:center; font-size:12.5px; font-weight:700; color:var(--sub); padding:7px 0; border-radius:8px;}
+.period-tabs span.on{background:#fff; color:var(--purple-dark); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.sum-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+.sum-card{border:1px solid var(--line); border-radius:14px; padding:13px 14px;}
+.sum-card.wide{grid-column:1 / -1; background:var(--purple-pale); border-color:var(--purple-light);}
+.sum-card .lb{font-size:11.5px; color:var(--sub); font-weight:700;}
+.sum-card .num{font-size:21px; font-weight:800; margin-top:3px;}
+.sum-card .num small{font-size:12px; color:var(--sub); font-weight:600;}
+.sum-card .bd{font-size:12.5px; line-height:1.8; margin-top:6px; color:#374151;}
+.sum-card .bd .row{display:flex; justify-content:space-between; gap:10px;}
+.sum-card .bd .total{font-weight:800; color:var(--purple-dark); border-top:1px solid var(--purple-light); margin-top:4px; padding-top:4px;}
+.work-row{display:flex; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); font-size:13px;}
+.work-row:last-child{border-bottom:none;}
+.work-row .wt{font-weight:700; line-height:1.55;}
+.work-row .wm{color:var(--sub); font-size:11.5px; margin-top:3px;}
+.work-row .yen{font-weight:800; white-space:nowrap;}
+/* D-2 publish */
+.radio-card{display:block; border:1.5px solid var(--line); border-radius:14px; padding:13px 14px; margin-top:10px; cursor:pointer;}
+.radio-card.sel{border-color:var(--purple); background:var(--purple-pale);}
+.radio-card .rh{display:flex; align-items:center; gap:9px; font-size:14px; font-weight:800;}
+.radio-dot{flex:0 0 18px; width:18px; height:18px; border-radius:50%; border:2px solid #c4b5fd; background:#fff; position:relative;}
+.sel .radio-dot{border-color:var(--purple);}
+.sel .radio-dot::after{content:""; position:absolute; inset:3px; border-radius:50%; background:var(--purple);}
+.rec{font-size:10.5px; font-weight:800; color:#fff; background:var(--purple); border-radius:5px; padding:2px 7px;}
+.radio-card .rd{font-size:12.5px; color:#4b5563; margin-top:5px; line-height:1.65; padding-left:27px;}
+.radio-card .pw{margin:10px 0 2px 27px;}
+.radio-card .pw .input{border:1px solid var(--line); border-radius:10px; padding:11px 12px; font-size:13px; background:#fff; color:var(--sub);}
+.field{margin-top:16px;}
+.field label{font-size:12.5px; font-weight:800; display:block; margin-bottom:7px;}
+.field label .opt{font-weight:600; color:var(--sub); font-size:11px; margin-left:6px;}
+.field .input{border:1px solid var(--line); border-radius:10px; padding:11px 12px; font-size:13px; background:#f9fafb; color:#374151; word-break:break-all;}
+.field .input.white{background:#fff;}
+.next-steps{background:var(--purple-pale); border:1px solid var(--purple-light); border-radius:14px; padding:13px 14px; margin-top:16px;}
+.next-steps .h{font-size:13px; font-weight:800; color:var(--purple-dark);}
+.next-steps ul{list-style:none; margin-top:7px; font-size:12.5px; line-height:1.8; color:#374151;}
+</style>
+</head>
+<body>
+
+<div class="proto-head">
+<h1>PointMap+ UIプロトタイプ（改修案 v2）</h1>
+<p>改修仕様書（たたき台）に対応する画面モックです。現行画面の再現ではなく、改修後の完成形を示します。タブで8画面を切り替えられます。数字・実績はサンプル表示です。</p>
+</div>
+
+<div class="tabs" id="tabs">
+<button class="tab active" data-t="s1">A-1 トップ</button>
+<button class="tab" data-t="s2">C-1 プラン変更確認</button>
+<button class="tab" data-t="s3">C-2 購入フォーム</button>
+<button class="tab" data-t="s4">C-2b 購入完了</button>
+<button class="tab" data-t="s5">B 販売ページ</button>
+<button class="tab" data-t="s6">B-3 保存したマップ</button>
+<button class="tab" data-t="s7">C-5 売上ダッシュボード</button>
+<button class="tab" data-t="s8">D-2 公開設定</button>
+</div>
+
+<div class="phone">
+
+<!-- ============ 1. A-1 トップ ============ -->
+<section class="screen active" id="s1">
+<div class="spec-label">A-1 ｜ トップページ（ランディング）</div>
+<div class="body">
+<div class="lp-logo">iHistory ｜ PointMap+</div>
+<div class="lp-hero">
+<div class="catch">誰かのおすすめが、<br>あなたの次の<br>おでかけに。</div>
+<p class="desc">気になる人が紹介する場所を、地図でまとめて見つけられます。お気に入りのマップは保存して、あとから見返すこともできます。自分だけのマップを作って、公開・販売することもできます。</p>
+</div>
+<div class="stack" style="margin-top:16px;">
+<button class="btn btn-primary">みんなのマップを見る</button>
+<button class="btn btn-ghost">無料でマップを作る</button>
+</div>
+<p class="note" style="text-align:center; margin-top:8px;">作るのも見るのも、登録は無料です。クレジットカードの登録は不要です。</p>
+
+<div class="sec-title">みんなのマップ（作例）</div>
+<div class="map-card">
+<div class="thumb t1"></div>
+<div class="info">
+<div class="t">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</div>
+<div class="m">kochan ｜ 15か所 ｜ キッズ</div>
+<span class="price">¥300</span>
+</div>
+</div>
+<div class="map-card">
+<div class="thumb t2"></div>
+<div class="info">
+<div class="t">パン・ケーキ・焼き菓子マップ</div>
+<div class="m">tamao ｜ 15か所 ｜ グルメ</div>
+<span class="price free">無料</span>
+</div>
+</div>
+<div class="map-card">
+<div class="thumb t3"></div>
+<div class="info">
+<div class="t">東京都内の激辛・旨辛グルメマップ</div>
+<div class="m">金成姫 ｜ 20か所 ｜ グルメ</div>
+<span class="price">¥300</span>
+</div>
+</div>
+<div class="link-row"><a href="#" onclick="return false;">みんなのマップ一覧をもっと見る →</a></div>
+
+<div class="sec-title">無料でできること</div>
+<ul class="free-list">
+<li>マップを5つまで作成できます</li>
+<li>1つのマップに場所を10か所まで登録できます</li>
+<li>公開したマップは、リンクを知っている人にシェアできます</li>
+<li>他の人の無料マップはすべて、有料マップはサンプルまで見られます</li>
+<li>気になるマップを保存して、あとから見返せます</li>
+</ul>
+<p class="note" style="margin-top:8px;">もっと作りたい方には、有料プラン GOLD（月額330円／年額3,300円）をご用意しています。マップの販売は GOLD で可能になります。</p>
+
+<div class="sec-title">作り方は3ステップ</div>
+<div class="steps">
+<div class="step"><span class="n">1</span><div class="s">マップを<br>作る</div></div>
+<div class="step"><span class="n">2</span><div class="s">場所を<br>登録する</div></div>
+<div class="step"><span class="n">3</span><div class="s">公開・<br>販売する</div></div>
+</div>
+
+<button class="btn btn-primary" style="margin-top:20px;">無料でマップを作る</button>
+<div class="link-row"><a href="#" onclick="return false;">すでにアカウントをお持ちの方：ログイン</a></div>
+</div>
+</section>
+
+<!-- ============ 2. C-1 プラン変更確認 ============ -->
+<section class="screen" id="s2">
+<div class="spec-label">C-1 ｜ プラン変更の最終確認画面（改修で追加）</div>
+<div class="body">
+<h2 class="pagetitle">プラン変更の確認</h2>
+<p class="note" style="margin-top:6px; font-size:12.5px;">内容をご確認のうえ、「変更を確定する」を押してください。</p>
+<p style="font-size:13px; margin-top:12px;">プラン：年払い（月払い ¥330 も選択可）</p>
+
+<div style="margin-top:14px;">
+<div class="planbox">
+<div class="from">変更前：iHistory Zero（無料）</div>
+</div>
+<div class="arrow-line">▼</div>
+<div class="planbox" style="border-color:var(--purple); background:var(--purple-pale);">
+<div class="to">変更後：iHistory Gold（年払い）</div>
+</div>
+</div>
+
+<div style="margin-top:10px;">
+<div class="kv"><span class="k">金額</span><span class="v big">¥3,300／年</span></div>
+<div class="kv"><span class="k">本日のお支払い金額</span><span class="v big">¥3,300（税込）</span></div>
+<div class="kv"><span class="k">契約期間</span><span class="v">お申し込み日（確定した日）から1年間</span></div>
+<div class="kv"><span class="k">次回請求日</span><span class="v">開始日の1年後（自動更新）</span></div>
+<div class="kv"><span class="k">お支払い方法</span><span class="v">登録済みカード（Amex ****4004）</span></div>
+</div>
+
+<div class="warnbox">
+・解約はいつでも可能です。解約後も、契約期間の終了日まで GOLD の機能をご利用いただけます。<br>
+・中途解約による日割り返金はありません。<br>
+・自動更新はマイページの「プラン管理」から停止できます。<br>
+・「変更を確定する」を押すと、その場で決済が行われます。
+</div>
+
+<div class="stack">
+<button class="btn btn-primary">変更を確定する（¥3,300）</button>
+<button class="btn btn-ghost">もどる</button>
+</div>
+
+<p class="note" style="margin-top:14px;"><a class="textlink" href="#" onclick="return false;">特定商取引法に基づく表記 →</a></p>
+<p class="note footnote">※開発側向け注記：現行はこの確認画面がなく、ボタン押下で即確定します（改修で追加）。</p>
+</div>
+</section>
+
+<!-- ============ 3. C-2 購入フォーム ============ -->
+<section class="screen" id="s3">
+<div class="spec-label">C-2 ｜ 購入フォーム（改修案）</div>
+<div class="body">
+<h2 class="pagetitle">購入の確認</h2>
+
+<div class="card" style="margin-top:14px;">
+<div style="font-size:14.5px; font-weight:800; line-height:1.55;">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</div>
+<div class="kv" style="margin-top:6px;"><span class="k">マップ作者</span><span class="v">kochan</span></div>
+<div class="kv"><span class="k">内容</span><span class="v">15か所（全か所閲覧可能）</span></div>
+<div class="kv"><span class="k">価格</span><span class="v big">¥300（税込）</span></div>
+</div>
+<p class="note" style="margin-top:8px;">※販売主体の表記は仕様確定後に最終決定</p>
+
+<div class="sec-title">お支払い方法</div>
+<div class="saved-card">
+<span class="brand">AMEX</span>
+<span>American Express ****4004</span>
+<span style="margin-left:auto; color:var(--purple-dark); font-weight:700; font-size:12.5px;">変更</span>
+</div>
+
+<div class="tokusho">
+<div class="h">ご購入の前に（特定商取引法に基づく要点）</div>
+<ul>
+<li>販売事業者：株式会社iHistory</li>
+<li>お支払いは購入確定時です</li>
+<li>提供時期：お支払いの直後から閲覧できます</li>
+<li>お問い合わせ先：support@ihistory.inc</li>
+</ul>
+<a href="#" onclick="return false;">特定商取引法に基づく表記（全文）→</a>
+</div>
+
+<label class="agree">
+<span class="box"></span>
+<span>お客様のご都合による購入後のキャンセル・返金はできません。購入したマップが閲覧できない場合や、重複決済が発生した場合は、お問い合わせください。上記の内容を確認し、同意します</span>
+</label>
+
+<div class="stack">
+<button class="btn btn-disabled" disabled>300円を支払って購入する</button>
+<button class="btn btn-ghost">もどる</button>
+</div>
+<p class="note" style="margin-top:12px;">※ 上の同意にチェックを入れると、購入ボタンが押せるようになります（表示状態の再現）。<br>購入したマップは、マイページの「購入したマップ」からいつでも見られます。</p>
+</div>
+</section>
+
+<!-- ============ 4. C-2b 購入完了 ============ -->
+<section class="screen" id="s4">
+<div class="spec-label">C-2b ｜ 購入完了画面（改修で追加）</div>
+<div class="body">
+<div class="done-mark">✓</div>
+<h2 class="pagetitle" style="text-align:center; margin-top:14px;">購入が完了しました</h2>
+<p class="note" style="text-align:center; margin-top:6px; font-size:12.5px;">ご購入ありがとうございます。</p>
+
+<div class="card" style="margin-top:16px;">
+<div style="font-size:14.5px; font-weight:800; line-height:1.55;">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</div>
+<div class="kv" style="margin-top:6px;"><span class="k">マップ作者</span><span class="v">kochan</span></div>
+<div class="kv"><span class="k">お支払い金額</span><span class="v">¥300（税込）</span></div>
+</div>
+
+<div class="stack">
+<button class="btn btn-pink">マップを開く</button>
+</div>
+<p class="note" style="margin-top:12px;">・このマップは、マイページの「購入したマップ」に追加されました。いつでも見返せます。<br>・領収メールをご登録のメールアドレスにお送りしました。</p>
+
+<div class="sec-title">このマップの作者</div>
+<div class="card author">
+<div class="avatar">k</div>
+<div>
+<div class="nm">kochan</div>
+<div class="fl">フォロワー 342人 ｜ 販売中のマップ 3件</div>
+</div>
+<button class="follow-btn">フォローする</button>
+</div>
+<p class="follow-note">フォローすると、kochan の新しいマップが公開されたときにお知らせします。</p>
+
+<div class="link-row"><a href="#" onclick="return false;">みんなのマップ一覧を見る →</a></div>
+</div>
+</section>
+
+<!-- ============ 5. B 販売ページ ============ -->
+<section class="screen" id="s5">
+<div class="spec-label">B-1／B-2 ｜ 販売ページ（改修案：保存・フォロー・実績表示を追加）</div>
+<div class="body sale-head">
+<div class="thumb t1" style="width:100%; height:150px; flex:none;"></div>
+<h2 class="pagetitle" style="margin-top:14px;">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</h2>
+<div class="price-big">¥300 <small>（税込）｜ 15か所</small></div>
+<div class="social-proof">
+<span><strong>128人</strong>が購入</span>
+<span style="color:var(--sub);">カテゴリー：キッズ</span>
+</div>
+<p style="font-size:13px; line-height:1.8; color:#374151; margin-top:12px;">東京10か所・千葉2か所・群馬2か所・神奈川1か所の、水遊びができる公園をまとめました。着替え・サンダル・タオルがあると安心です。情報は2025年6月時点のものです（最終確認：2025年6月）。</p>
+
+<div class="stack">
+<button class="btn btn-pink">購入内容を確認する（300円）</button>
+<button class="btn btn-ghost">サンプルを見る（5か所 無料）</button>
+<button class="btn btn-sub">保存する（あとで見る）</button>
+</div>
+
+<div class="sec-title">このマップの作者</div>
+<div class="card author">
+<div class="avatar">k</div>
+<div>
+<div class="nm">kochan</div>
+<div class="fl">フォロワー 342人 ｜ 販売中のマップ 3件</div>
+</div>
+<button class="follow-btn">フォローする</button>
+</div>
+<p class="follow-note">購入しなくてもフォローできます。新しいマップが公開されたらお知らせします。</p>
+
+<div class="sec-title">サンプル（5／15か所）</div>
+<div class="pinlist">
+<div class="pinrow"><span class="no">1</span><span>都立・水辺の公園（じゃぶじゃぶ池）</span></div>
+<div class="pinrow"><span class="no">2</span><span>川沿いの親水公園</span></div>
+<div class="pinrow"><span class="no">3</span><span>噴水のある広場公園</span></div>
+<div class="pinrow"><span class="no">4</span><span>木陰の多い水遊び広場</span></div>
+<div class="pinrow"><span class="no">5</span><span>流れのあるせせらぎ公園</span></div>
+</div>
+<p class="note" style="margin-top:8px;">残り10か所は、購入後に表示されます。</p>
+
+<div class="next-steps">
+<div class="h">購入すると</div>
+<ul>
+<li>・残り10か所を含む、全15か所が見られます</li>
+<li>・マイページの「購入したマップ」から、いつでも見られます</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- ============ 6. B-3 保存したマップ ============ -->
+<section class="screen" id="s6">
+<div class="spec-label">B-3 ｜ 保存したマップ一覧（マイページ内・改修で追加）</div>
+<div class="body">
+<h2 class="pagetitle">保存したマップ</h2>
+<p class="note" style="margin-top:6px; font-size:12.5px;">あとで見返したいマップを保存しておけます。</p>
+
+<div class="saved-row">
+<div class="thumb t1"></div>
+<div class="info">
+<div class="t">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</div>
+<div class="m">作者：kochan ｜ ¥300 ｜ 保存日：2026年12月18日</div>
+<div class="acts"><span class="open">開く →</span><span class="remove">保存を解除</span></div>
+</div>
+</div>
+<div class="saved-row">
+<div class="thumb t2"></div>
+<div class="info">
+<div class="t">パン・ケーキ・焼き菓子マップ</div>
+<div class="m">作者：tamao ｜ 無料 ｜ 保存日：2026年12月15日</div>
+<div class="acts"><span class="open">開く →</span><span class="remove">保存を解除</span></div>
+</div>
+</div>
+<div class="saved-row">
+<div class="thumb t3"></div>
+<div class="info">
+<div class="t">東京都内の激辛・旨辛グルメマップ</div>
+<div class="m">作者：金成姫 ｜ ¥300 ｜ 保存日：2026年12月10日</div>
+<div class="acts"><span class="open">開く →</span><span class="remove">保存を解除</span></div>
+</div>
+</div>
+
+<div class="empty-note">
+<div class="h">保存したマップがない場合の表示</div>
+まだ保存したマップはありません。気になるマップで「保存する」を押すと、ここに表示されます。
+</div>
+
+<div class="link-row"><a href="#" onclick="return false;">みんなのマップ一覧を見る →</a></div>
+</div>
+</section>
+
+<!-- ============ 7. C-5 売上ダッシュボード ============ -->
+<section class="screen" id="s7">
+<div class="spec-label">C-5 ｜ 売上ダッシュボード（マイページ内・改修案）</div>
+<div class="body">
+<h2 class="pagetitle">あなたのマップの実績</h2>
+<div class="period-tabs" style="margin-top:14px;">
+<span>今日</span><span class="on">7日</span><span>30日</span>
+</div>
+
+<div class="sum-grid">
+<div class="sum-card wide">
+<div class="lb">受取予定額（7日間）</div>
+<div class="bd">
+<div class="row"><span>売上総額</span><span>¥8,400</span></div>
+<div class="row"><span>販売手数料</span><span>−¥1,680（仮置き）</span></div>
+<div class="row total"><span>受取予定額</span><span>¥6,720</span></div>
+</div>
+<div class="note" style="margin-top:8px;">次回振込予定日：2027年1月15日<br>※手数料率は仕様で確定</div>
+</div>
+<div class="sum-card">
+<div class="lb">販売数</div>
+<div class="num">28<small> 件</small></div>
+</div>
+<div class="sum-card">
+<div class="lb">閲覧数</div>
+<div class="num">1,240<small> 回</small></div>
+</div>
+<div class="sum-card">
+<div class="lb">過去7日間の新規保存数</div>
+<div class="num">96<small> 件</small></div>
+</div>
+<div class="sum-card">
+<div class="lb">現在のフォロワー総数</div>
+<div class="num">342<small> 人</small></div>
+</div>
+<div class="sum-card">
+<div class="lb">過去7日間の新規フォロワー数</div>
+<div class="num">12<small> 人</small></div>
+</div>
+<div class="sum-card">
+<div class="lb">購入率（閲覧数に対する購入件数）</div>
+<div class="num">2.3<small> %</small></div>
+</div>
+</div>
+
+<div class="sec-title">作品別の実績</div>
+<div>
+<div class="work-row">
+<div>
+<div class="wt">夏のおでかけに！水遊び＆じゃぶじゃぶ池のある公園MAP</div>
+<div class="wm">販売 19件 ｜ 閲覧 842回 ｜ 購入率 2.3%</div>
+</div>
+<div class="yen">¥5,700</div>
+</div>
+<div class="work-row">
+<div>
+<div class="wt">都内の紅葉さんぽマップ</div>
+<div class="wm">販売 6件 ｜ 閲覧 263回 ｜ 購入率 2.3%</div>
+</div>
+<div class="yen">¥1,800</div>
+</div>
+<div class="work-row">
+<div>
+<div class="wt">子連れランチマップ（都内西部）</div>
+<div class="wm">販売 3件 ｜ 閲覧 135回 ｜ 購入率 2.2%</div>
+</div>
+<div class="yen">¥900</div>
+</div>
+</div>
+<p class="note" style="margin-top:12px;">お振込の条件（手数料・振込サイクル）は「販売設定」から確認できます。</p>
+<p class="note footnote">※ 表示されている数字はすべてサンプルです。</p>
+</div>
+</section>
+
+<!-- ============ 8. D-2 公開設定 ============ -->
+<section class="screen" id="s8">
+<div class="spec-label">D-2 ｜ 公開設定画面（改修案：説明と初期値を追加）</div>
+<div class="body">
+<h2 class="pagetitle">このマップを誰に公開しますか？</h2>
+<p class="note" style="margin-top:6px; font-size:12.5px;">公開の方法を選んでください。あとから変更もできます（URLだけは公開後に変更できません）。</p>
+
+<div class="sec-title" style="margin-top:16px;">公開方法</div>
+<label class="radio-card">
+<span class="rh"><span class="radio-dot"></span>パスワード限定公開</span>
+<span class="rd">パスワードを知っている人だけが見られます。</span>
+<span class="pw"><span class="input">パスワードを入力（選んだ場合に設定します）</span></span>
+</label>
+<label class="radio-card sel">
+<span class="rh"><span class="radio-dot"></span>URL限定公開 <span class="rec">おすすめ</span></span>
+<span class="rd">リンクを知っている人だけが見られます（リンクが転送された場合も閲覧できます）。友だちや SNS でシェアするときに適しています。</span>
+</label>
+<label class="radio-card">
+<span class="rh"><span class="radio-dot"></span>一般公開</span>
+<span class="rd">誰でも見つけられます。ただし、みんなのマップ一覧への掲載は別途申請が必要です。</span>
+</label>
+
+<div class="field">
+<label>マップのURL<span class="opt">※公開後は変更できません</span></label>
+<div class="input">ihistory.site/pointmap/maps/my-summer-parks</div>
+<p class="note" style="margin-top:6px;">自動で入力しています。そのままで問題ありません。</p>
+</div>
+
+<div class="field">
+<label>SNSでシェアしたときに表示される画像<span class="opt">任意</span></label>
+<div class="input white" style="text-align:center; color:var(--sub);">画像を選ぶ（任意）</div>
+<p class="note" style="margin-top:6px;">未設定の場合はマップの画像が表示されます。</p>
+</div>
+
+<div class="stack" style="margin-top:20px;">
+<button class="btn btn-primary">公開する</button>
+<button class="btn btn-ghost">キャンセル</button>
+</div>
+
+<div class="next-steps">
+<div class="h">公開すると、次にできること</div>
+<ul>
+<li>・一般公開しても、みんなのマップ一覧への掲載は別途申請が必要です</li>
+<li>・販売にするには、「販売設定」から価格を付けられます</li>
+<li>・公開したリンクを SNS でシェアすると、見た人があなたのマップを開けます</li>
+</ul>
+</div>
+</div>
+</section>
+
+</div>
+
+<script>
+var tabs = document.querySelectorAll('#tabs .tab');
+tabs.forEach(function(tab){
+tab.addEventListener('click', function(){
+tabs.forEach(function(t){ t.classList.remove('active');});
+tab.classList.add('active');
+document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active');});
+document.getElementById(tab.getAttribute('data-t')).classList.add('active');
+window.scrollTo({top:0, behavior:'smooth'});
+});
+});
+</script>
+</body>
+</html>
